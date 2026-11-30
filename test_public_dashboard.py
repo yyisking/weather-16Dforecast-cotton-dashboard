@@ -940,7 +940,12 @@ class PublicDashboardTest(unittest.TestCase):
         china_available = [key for key, status in zip(china_score["day_keys"], china_score["current_year_status"]) if status == "available"]
         china_cutoff = date(2026, *(int(part) for part in china_available[-1].split("-")))
         self.assertEqual(china_score["current_year_status"][china_score["day_keys"].index(china_available[-1])], "available")
-        self.assertEqual(china_score["current_year_status"][china_score["day_keys"].index((china_cutoff + timedelta(days=1)).strftime("%m-%d"))], "future")
+        china_next_day = (china_cutoff + timedelta(days=1)).strftime("%m-%d")
+        if china_next_day in china_score["day_keys"]:
+            self.assertEqual(china_score["current_year_status"][china_score["day_keys"].index(china_next_day)], "future")
+        else:
+            # The Xinjiang score season ends on 11-30; there is no 12-01 chart point.
+            self.assertEqual(china_score["day_keys"][-1], china_available[-1])
         australia = self.payload["seasonal"]["australia"]
         self.assertEqual(australia["metrics"]["low_temperature"]["active_periods"], [{"start": "09-01", "end": "04-30"}])
         self.assertEqual(australia["metrics"]["high_heat"]["active_periods"], [{"start": "09-01", "end": "04-30"}])
@@ -1430,13 +1435,13 @@ class PublicDashboardTest(unittest.TestCase):
 
         india_score = self.payload["seasonal"]["india"]["metrics"]["score"]
         self.assertTrue(eligible("india", india_score))
-        southern_score = self.payload["subregion_seasonal"]["india"]["AP"]["metrics"]["score"]
-        self.assertTrue(eligible("india", southern_score))
-        north_central = self.payload["subregion_seasonal"]["india"]["MH"]
-        if north_central["status"] == "source_revision_mismatch":
-            self.assertEqual(north_central["metrics"], {})
-        else:
-            self.assertFalse(eligible("india", north_central["metrics"]["score"]))
+        for region, should_show_january in (("AP", True), ("MH", False)):
+            subregion = self.payload["subregion_seasonal"]["india"][region]
+            if subregion["status"] == "source_revision_mismatch":
+                self.assertEqual(subregion["metrics"], {})
+            else:
+                self.assertEqual(subregion["status"], "available")
+                self.assertEqual(eligible("india", subregion["metrics"]["score"]), should_show_january)
         india_raw = self.payload["seasonal"]["india"]["raw_metrics"]["tmax_14d_mean"]
         self.assertFalse(eligible("india", india_raw))
         brazil_score = self.payload["seasonal"]["brazil"]["metrics"]["root_zone_dryness"]
