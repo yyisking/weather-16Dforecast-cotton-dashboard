@@ -1707,6 +1707,8 @@ class PublicDashboardTest(unittest.TestCase):
                     self.assertTrue(diagnostic["reason"])
                     if value is None:
                         self.assertIn(diagnostic["status"], {"inactive_stage", "data_or_reference_gap", "source_revision_mismatch"})
+                    elif diagnostic["status"] == "inactive_stage":
+                        self.assertIn("未启用", diagnostic["reason"])
                     elif abs(float(value)) < 1e-12:
                         self.assertEqual(diagnostic["status"], "available_zero")
                         self.assertIn("未落入", diagnostic["reason"])
