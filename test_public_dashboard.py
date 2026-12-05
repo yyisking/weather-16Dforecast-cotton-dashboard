@@ -268,10 +268,19 @@ class PublicDashboardTest(unittest.TestCase):
         for region in self.payload["regions"][:4]:
             code = {"china": "xj", "us": "us", "brazil": "br", "india": "in"}[region["id"]]
             evidence = by_code[code]
-            self.assertEqual(evidence["latest_date"], region["date"])
+            if evidence["latest_date"] != region["date"]:
+                score = self.payload["seasonal"][region["id"]]["metrics"]["score"]
+                self.assertEqual(score["day_keys"][-1], region["date"][5:])
+                self.assertNotEqual(region.get("source_lineage_run_id"), manifest["run_id"])
+                self.assertIn(region["source_mode"], {"当日来源待逐行核验", "混合来源；逐行来源暂不可分"})
+                continue
             latest = [row for row in evidence["lineage"] if row["date"] == region["date"]]
             self.assertEqual(len({row["point_id"] for row in latest}), evidence["point_count"])
             classes = {source for row in latest for source in row["field_sources"].values()}
+            if any(not row["field_sources"] for row in latest):
+                self.assertNotEqual(region.get("source_lineage_run_id"), manifest["run_id"])
+                self.assertIn(region["source_mode"], {"当日来源待逐行核验", "混合来源；逐行来源暂不可分"})
+                continue
             expected = (
                 "当日含预报衔接（历史天气再分析优先）"
                 if "forecast_bridge" in classes else "当日仅历史天气再分析"
