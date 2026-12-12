@@ -42,8 +42,10 @@ class HeaderDateTest(unittest.TestCase):
         ]
         code = source + ";let b='';process.stdin.on('data',x=>b+=x);process.stdin.on('end',()=>process.stdout.write(JSON.stringify(JSON.parse(b).map(weatherDataUpdateDate))));"
         result = subprocess.run([NODE, "-e", code], input=json.dumps(cases), text=True, capture_output=True, check=True)
+        live = cases[-1]
+        latest = max([r["date"] for r in live["regions"]] + [live["central_asia_watch"]["as_of_weather_date"]])
         self.assertEqual(json.loads(result.stdout), [
-            "2026-10-22", "2026-12-06", "2026-10-20", "暂无", "2026-12-06"
+            "2026-10-22", "2026-12-06", "2026-10-20", "暂无", latest
         ])
 
     def test_date_labels_are_in_the_correct_sections(self):
