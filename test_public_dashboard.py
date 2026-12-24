@@ -339,10 +339,10 @@ class PublicDashboardTest(unittest.TestCase):
     def test_v13_national_network_sources_coverage_and_china_proxy_are_explicit(self):
         regions = {region["geography"]: region for region in self.payload["regions"]}
         expected = {
-            "United States": ("us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_latest.json", 34, 16, 0.991744),
-            "Brazil": ("br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_latest.json", 30, 11, 0.9964990451941439),
-            "India": ("in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_latest.json", 26, 10, 0.9636608344549125),
-            "Australia": ("au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_latest.json", 8, 8, 0.92252511),
+            "United States": ("us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json", 34, 16, 0.991744),
+            "Brazil": ("br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json", 30, 11, 0.9964990451941439),
+            "India": ("in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json", 26, 10, 0.9636608344549125),
+            "Australia": ("au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_physical_v1_latest.json", 8, 8, 0.92252511),
         }
         for geography, (source_path, target, detail_count, production_coverage) in expected.items():
             region = regions[geography]
@@ -381,11 +381,11 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertNotIn("旧7点", australia["raw_network_note"])
 
         expected_daily = {
-            "China": "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_daily.csv",
-            "United States": "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_daily.csv",
-            "Brazil": "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_daily.csv",
-            "India": "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_daily.csv",
-            "Australia": "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_daily.csv",
+            "China": "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_physical_v1_daily.csv",
+            "United States": "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
+            "Brazil": "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
+            "India": "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
+            "Australia": "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_physical_v1_daily.csv",
         }
         composite = self.payload["five_region_production_weighted_weather_stress_display"]
         self.assertEqual(composite["weather_input_paths"], expected_daily)
@@ -460,7 +460,7 @@ class PublicDashboardTest(unittest.TestCase):
                 if point in records:
                     records[point][date.fromisoformat(row["date"])] = {
                         field: (None if row.get(field, "") == "" else float(row[field]))
-                        for field in ("tmax", "tmin", "precip", "gust_max")
+                        for field in ("tmax", "tmin", "precip", "gust_max","et0")
                     }
 
         def exposure(point, day, field, mode):
@@ -488,7 +488,7 @@ class PublicDashboardTest(unittest.TestCase):
         output_rows = {}
         with builder.DAILY_PATHS["China"].open(encoding="utf-8", newline="") as handle:
             for row in csv.DictReader(handle):
-                if row["date"] in {"2026-04-15", "2026-07-15", "2026-09-13"}:
+                if row["date"] in {"2026-04-15", "2026-07-15", "2026-09-13", "2026-11-30"}:
                     output_rows[row["date"]] = row
         factor_specs = (
             ("low_temperature", "tmin", "mean", "low"),
@@ -496,14 +496,44 @@ class PublicDashboardTest(unittest.TestCase):
             ("excess_rain", "precip", "sum", "high"),
             ("spring_wind", "gust_max", "max", "high"),
         )
-        for target in (date(2026, 4, 15), date(2026, 7, 15), date(2026, 9, 13)):
+        # Independent physical-event oracle, including the November false positive.
+        def event(point, target, factor):
+            days = [records[point][target - timedelta(days=k)] for k in range(14)]
+            if factor == "high_heat":
+                amounts = [max(0, r["tmax"] - 35) for r in days]
+            elif factor == "low_temperature":
+                threshold = {4:12, 7:15, 9:0, 11:0}[target.month]
+                amounts = [max(0, threshold - r["tmin"]) for r in days]
+                if target.month == 7:
+                    pad = [0]+amounts+[0]
+                    amounts = [v if pad[i] or pad[i+2] else 0 for i,v in enumerate(amounts)]
+            else:
+                picking = target.month == 11 or (target.month == 9 and point not in north)
+                if picking:
+                    amounts = [r["precip"]-.2 if r["precip"]>=.3 else 0 for r in days]
+                else:
+                    amounts = [max(0,r["precip"]-r["et0"]) if r["precip"]>=6.1 else 0 for r in days]
+            return sum(amounts), sum(v>0 for v in amounts), max(r["precip"] for r in days)
+        for target in (date(2026, 4, 15), date(2026, 7, 15), date(2026, 9, 13), date(2026,11,30)):
             point_scores = {}
             for point in points:
                 point_scores[point] = []
-                for _factor, field, mode, direction in factor_specs:
-                    value = exposure(point, target, field, mode)
-                    references = [exposure(point, date(year, target.month, target.day), field, mode) for year in range(2005, target.year)]
-                    point_scores[point].append(tail_score(value, references, direction))
+                for factor, field, mode, direction in factor_specs:
+                    prior=[target.replace(year=y) for y in range(2005,2026)]
+                    if factor=="spring_wind":
+                        value=tail_score(exposure(point,target,field,mode),[exposure(point,d,field,mode) for d in prior],direction)
+                    else:
+                        current,count,peak=event(point,target,factor)
+                        positive=sorted(x for d in prior if (x:=event(point,d,factor)[0])>0)
+                        value=100*count/14
+                        if positive:
+                            ix=(len(positive)-1)*.9
+                            low=int(ix)
+                            scale=positive[low]+(ix-low)*(positive[math.ceil(ix)]-positive[low])
+                            value=min(100,100*current/scale)
+                        if factor=="excess_rain" and peak<6.1:
+                            value=min(value,100*count/14)
+                    point_scores[point].append(value)
             component_scores = []
             for point in points:
                 group = "north" if point in north else "other"
@@ -535,9 +565,9 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertEqual(seasonal["display_window_end"], "06-30")
         self.assertTrue(seasonal["cross_year_axis"])
         score = seasonal["metrics"]["score"]
-        self.assertEqual(score["history_year_count"], 0)
-        self.assertTrue(all(value is None for value in score["history_min"]))
-        self.assertTrue(all(value is None for value in score["history_max"]))
+        self.assertEqual(score["history_year_count"], 34)
+        self.assertTrue(any(value is not None for value in score["history_min"]))
+        self.assertTrue(any(value is not None for value in score["history_max"]))
         for metric_id in ("low_temperature", "high_heat", "excess_rain", "high_vpd", "low_solar"):
             metric = seasonal["metrics"][metric_id]
             self.assertEqual(metric["history_year_count"], 34)
@@ -573,7 +603,7 @@ class PublicDashboardTest(unittest.TestCase):
                     "tmax": daily["temperature_2m_max"][index],
                     "precip": daily["precipitation_sum"][index],
                     "vpd": daily["vapour_pressure_deficit_max"][index],
-                    "solar": daily["shortwave_radiation_sum"][index],
+                    "solar": daily["shortwave_radiation_sum"][index], "et": daily["et0_fao_evapotranspiration"][index],
                 }
             raw_points.append(point)
         st_manifest = json.loads(builder.AUSTRALIA_ST_GEORGE_MANIFEST_PATH.read_text(encoding="utf-8"))
@@ -582,7 +612,7 @@ class PublicDashboardTest(unittest.TestCase):
         raw_points.append({date.fromisoformat(day): {
             "tmin": daily["temperature_2m_min"][index], "tmax": daily["temperature_2m_max"][index],
             "precip": daily["precipitation_sum"][index], "vpd": daily["vapour_pressure_deficit_max"][index],
-            "solar": daily["shortwave_radiation_sum"][index],
+            "solar": daily["shortwave_radiation_sum"][index], "et": daily["et0_fao_evapotranspiration"][index],
         } for index, day in enumerate(daily["time"])})
         self.assertEqual(len(raw_points), 8)
         point_names = list(builder.AUSTRALIA_FILE_AOI.values())
@@ -590,12 +620,6 @@ class PublicDashboardTest(unittest.TestCase):
         weight_by_name = {row["aoi_name"]: row["valid_weight_kt"] for row in latest["aoi_components"]}
         total_weight = math.fsum(weight_by_name.values())
         weights = [weight_by_name[name] / total_weight for name in point_names]
-
-        def independent_exposure(point, day, source, mode):
-            vals = [point.get(day - timedelta(days=offset), {}).get(source) for offset in range(13, -1, -1)]
-            if any(value is None for value in vals):
-                return None
-            return math.fsum(vals) if mode == "sum" else math.fsum(vals) / 14.0
 
         samples = {
             "low_temperature": ("tmin", "mean", "low", "09-15"),
@@ -612,19 +636,20 @@ class PublicDashboardTest(unittest.TestCase):
                 target = date(target_year, month, daynum)
                 point_scores = []
                 for point_index, point in enumerate(raw_points):
-                    value = independent_exposure(point, target, source, mode)
-                    if value is None:
-                        continue
-                    reference = []
-                    for year in range(1991, 2025):
-                        ref_day = date(year, month, daynum)
-                        ref_value = independent_exposure(point, ref_day, source, mode)
-                        if ref_value is not None:
-                            reference.append(ref_value)
-                    if len(reference) < 20:
-                        continue
-                    percentile = (sum(v < value for v in reference) + 0.5 * sum(v == value for v in reference)) / len(reference)
-                    score = min(100.0, max(0.0, 200.0 * max(0.0, percentile - 0.5) if tail == "high" else 200.0 * max(0.0, 0.5 - percentile)))
+                    d = [point[target-timedelta(days=i)] for i in range(14)]
+                    ref = sorted(point[date(y,month,daynum)][source] for y in range(1991,2025))
+                    if source=="tmax":
+                        flags=[r[source]>35 for r in d]
+                    elif source=="tmin":
+                        flags=[r[source]<11 for r in d]
+                    elif source=="vpd":
+                        flags=[r[source]>ref[30] and r["tmax"]>35 for r in d]
+                    else:
+                        wet=[r["precip"]>=1 and (source=="precip" or r[source]<ref[3]) for r in d]
+                        flags=[wet[i] and ((i>0 and wet[i-1]) or (i<13 and wet[i+1])) for i in range(14)]
+                        if source=="precip":
+                            flags=[flag or (wet[i] and d[i]["precip"]>d[i]["et"]) for i,flag in enumerate(flags)]
+                    score=100*sum(flags)/14
                     point_scores.append((weights[point_index], score))
                 valid_weight = math.fsum(weight for weight, _score in point_scores)
                 if valid_weight >= 0.60:
@@ -1356,7 +1381,7 @@ class PublicDashboardTest(unittest.TestCase):
     def test_v07_frontend_contract_and_cache_key(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
         self.assertIn("five_region_production_weighted_weather_stress_display", html)
-        self.assertIn("全球棉花五大种植区域天气胁迫总评分（产区产量加权）", html)
+        self.assertIn("全球棉花五大种植区域天气不利影响指数（产区产量加权）", html)
         self.assertIn("中国棉花种植区以新疆为代表，未包含中国疆外种棉区", html)
         self.assertNotIn("中国天气输入仅为新疆代理，并非中国全国网络", html)
         self.assertIn("澳洲历史为ERA5回顾性研究分", self.payload["five_region_production_weighted_weather_stress_display"]["seasonal_metric"]["historical_band_note"])
@@ -1519,7 +1544,7 @@ class PublicDashboardTest(unittest.TestCase):
                     self.assertNotIn("chart_display_periods", metric)
 
     def test_v07_label_score_titles_raw_explanation_and_collapsed_weights(self):
-        title = "全球棉花五大种植区域天气胁迫总评分（产区产量加权）"
+        title = "全球棉花五大种植区域天气不利影响指数（产区产量加权）"
         composite = self.payload["five_region_production_weighted_weather_stress_display"]
         self.assertEqual(composite["id"], "five_region_production_weighted_weather_stress_display")
         self.assertEqual(composite["label"], title)
@@ -1549,7 +1574,7 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertIn("font-size:clamp(4rem,6.6vw,5.35rem)", html)
         self.assertIn("font-size:clamp(3.4rem,16vw,4.3rem)", html)
         self.assertIn("panel.classList.add('cotton-score-hero')", html)
-        self.assertIn("天气胁迫 · 五区产量加权展示分", html)
+        self.assertIn("天气不利影响指数 · 五区产量加权展示分", html)
         self.assertIn("（产区产量加权 · 未校准）", html)
         self.assertIn("分数越高，表示当地天气理论胁迫越强；不是减产百分比，也未做产量校准", html)
         self.assertIn("查看总分季节图", html)
@@ -1711,7 +1736,7 @@ class PublicDashboardTest(unittest.TestCase):
                         self.assertIn("未启用", diagnostic["reason"])
                     elif abs(float(value)) < 1e-12:
                         self.assertEqual(diagnostic["status"], "available_zero")
-                        self.assertIn("未落入", diagnostic["reason"])
+                        self.assertIn("未触发", diagnostic["reason"])
 
         # Daily refreshes can legitimately move a factor from zero to signal or
         # clear a prior source-revision mismatch.  The generic assertions above
@@ -1719,7 +1744,7 @@ class PublicDashboardTest(unittest.TestCase):
 
     def test_page_and_publish_files_are_synced_and_safe(self):
         html = (ROOT / "index.html").read_text(encoding="utf-8")
-        for phrase in ("全球供需锚点", "五个棉区天气胁迫", "分区域查看", "查看区域详情", "当前国家／地区", "国家内部产区", "选择地区查看具体因子", "当前所选地区", "展开完整州／邦／AOI 表格", "全球棉花五大种植区域天气胁迫总评分（产区产量加权）", "产量加权详情", "共同截止", "中亚五国天气观察", "10 个 AOI", "天气异常度 10/10 可用", "棉花胁迫分 0/10 可用", "官方供需明细", "暂无可用值", "历史季节性图", "attachCharts", "澳大利亚 USDA 官方供需变化已接入", "USDA产量变化", "USDA期末库存变化", "国内消费变化率", "看板 V1.0", "USDA供需截止", "天气因子原始数据", "模型天气胁迫单因子评分", "Tmax日最高温度（14天移动平均）", "Tmin日最低温度（14天移动平均）", "TP累计降水量（14天累计滚动值）", "SWd日短波辐射（14日移动平均）", "MJ/m²/日", "天气原值与理论分数均未换算为 USDA 产量", "太阳辐射模型状态："):
+        for phrase in ("全球供需锚点", "五个棉区天气不利影响指数", "分区域查看", "查看区域详情", "当前国家／地区", "国家内部产区", "选择地区查看具体因子", "当前所选地区", "展开完整州／邦／AOI 表格", "全球棉花五大种植区域天气不利影响指数（产区产量加权）", "产量加权详情", "共同截止", "中亚五国天气观察", "10 个 AOI", "天气异常度 10/10 可用", "棉花胁迫分 0/10 可用", "官方供需明细", "暂无可用值", "历史季节性图", "attachCharts", "澳大利亚 USDA 官方供需变化已接入", "USDA产量变化", "USDA期末库存变化", "国内消费变化率", "看板 V1.0", "USDA供需截止", "天气因子原始数据", "模型天气胁迫单因子评分", "Tmax日最高温度（14天移动平均）", "Tmin日最低温度（14天移动平均）", "TP累计降水量（14天累计滚动值）", "SWd日短波辐射（14日移动平均）", "MJ/m²/日", "天气原值与理论分数均未换算为 USDA 产量", "太阳辐射模型状态："):
             self.assertIn(phrase, html)
         self.assertIn("<title>棉花供需与天气胁迫看板 V1.0</title>", html)
         self.assertNotIn("看板 V0.5", html)
@@ -1730,7 +1755,7 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertIn("DATA.subregion_seasonal", html)
         self.assertIn("官方面积代理权重", html)
         self.assertIn("当地当前生育阶段未启用该因子", (ROOT / "data.json").read_text(encoding="utf-8"))
-        self.assertIn("0.00 是已计算且未落入历史不利尾部", html)
+        self.assertIn("0.00 是已计算且未触发不利条件", html)
         self.assertIn("first.insertAdjacentHTML('beforebegin',weightedPanel(c))", html)
         self.assertNotIn("澳大利亚未接入官方供需数量", html)
         self.assertNotIn("bullish", html.lower())

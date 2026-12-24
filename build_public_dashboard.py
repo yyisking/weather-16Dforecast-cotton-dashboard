@@ -22,18 +22,18 @@ COTTON_ROOT = SITE_ROOT.parent
 DIST = SITE_ROOT / "dist"
 
 BRIEF_PATH = COTTON_ROOT / "research/derived/cotton_current_supply_decision_brief_v0_2.json"
-AUSTRALIA_LATEST_PATH = COTTON_ROOT / "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_latest.json"
-AUSTRALIA_DAILY_PATH = COTTON_ROOT / "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_daily.csv"
+AUSTRALIA_LATEST_PATH = COTTON_ROOT / "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_physical_v1_latest.json"
+AUSTRALIA_DAILY_PATH = COTTON_ROOT / "au_weather/derived/australia_national_theoretical_weather_stress_index_v0_4_physical_v1_daily.csv"
 NATIONAL_LATEST_PATHS = {
-    "United States": COTTON_ROOT / "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_latest.json",
-    "Brazil": COTTON_ROOT / "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_latest.json",
-    "India": COTTON_ROOT / "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_latest.json",
+    "United States": COTTON_ROOT / "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json",
+    "Brazil": COTTON_ROOT / "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json",
+    "India": COTTON_ROOT / "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_physical_v1_latest.json",
     "Australia": AUSTRALIA_LATEST_PATH,
 }
 NATIONAL_DAILY_PATHS = {
-    "United States": COTTON_ROOT / "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_daily.csv",
-    "Brazil": COTTON_ROOT / "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_daily.csv",
-    "India": COTTON_ROOT / "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_daily.csv",
+    "United States": COTTON_ROOT / "us_weather/derived/us_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
+    "Brazil": COTTON_ROOT / "br_weather/derived/brazil_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
+    "India": COTTON_ROOT / "in_weather/derived/india_national_theoretical_weather_stress_index_v0_1_physical_v1_daily.csv",
     "Australia": AUSTRALIA_DAILY_PATH,
 }
 CENTRAL_ASIA_WATCH_PATH = COTTON_ROOT / "research/derived/central_asia_cotton_current_weather_watch_v0_3.json"
@@ -42,13 +42,13 @@ CURRENT_AU_CENTRAL_OVERLAY_PATH = COTTON_ROOT / "automation/current/australia_ce
 XINJIANG_AREA_WEIGHT_PATH = COTTON_ROOT / "research/audits/xinjiang_dashboard_area_weight_proxy_v0_1.json"
 REGION_PATHS = {
     "United States": COTTON_ROOT / "us_weather/derived/us_tx_theoretical_weather_stress_index_v0_2_refresh_2026_09_29_latest.json",
-    "China": COTTON_ROOT / "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_latest.json",
+    "China": COTTON_ROOT / "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_physical_v1_latest.json",
     "India": COTTON_ROOT / "in_weather/derived/india_central_rainfed_theoretical_weather_stress_index_v0_1_refresh_2026_09_29_latest.json",
     "Brazil": COTTON_ROOT / "br_weather/derived/brazil_mt_theoretical_weather_stress_index_v0_2_refresh_2026_09_29_latest.json",
 }
 
 DAILY_PATHS = {
-    "China": COTTON_ROOT / "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_daily.csv",
+    "China": COTTON_ROOT / "cn_xj_weather/derived/xinjiang_theoretical_weather_stress_index_v0_2_physical_v1_daily.csv",
     "United States": COTTON_ROOT / "us_weather/derived/us_tx_theoretical_weather_stress_index_v0_2_refresh_2026_09_29_daily.csv",
     "Brazil": COTTON_ROOT / "br_weather/derived/brazil_mt_theoretical_weather_stress_index_v0_2_refresh_2026_09_29_daily.csv",
     "India": COTTON_ROOT / "in_weather/derived/india_central_rainfed_theoretical_weather_stress_index_v0_1_refresh_2026_09_29_daily.csv",
@@ -258,11 +258,11 @@ RAW_LABELS = {
 }
 
 PIPELINE_PATHS = {
-    "China": COTTON_ROOT / "cn_xj_weather/pipelines/build_xinjiang_theoretical_weather_stress_index_v0_2.py",
-    "United States": COTTON_ROOT / "us_weather/pipelines/build_us_national_theoretical_weather_stress_index_v0_1.py",
-    "Brazil": COTTON_ROOT / "br_weather/pipelines/build_brazil_national_theoretical_weather_stress_index_v0_1.py",
-    "India": COTTON_ROOT / "in_weather/pipelines/build_india_national_theoretical_weather_stress_index_v0_1.py",
-    "Australia": COTTON_ROOT / "au_weather/pipelines/build_australia_national_theoretical_weather_stress_index_v0_4.py",
+    "China": COTTON_ROOT / "cn_xj_weather/pipelines/build_xinjiang_theoretical_weather_stress_index_v0_2_physical_v1.py",
+    "United States": COTTON_ROOT / "us_weather/pipelines/build_us_national_theoretical_weather_stress_index_v0_1_physical_v1.py",
+    "Brazil": COTTON_ROOT / "br_weather/pipelines/build_brazil_national_theoretical_weather_stress_index_v0_1_physical_v1.py",
+    "India": COTTON_ROOT / "in_weather/pipelines/build_india_national_theoretical_weather_stress_index_v0_1_physical_v1.py",
+    "Australia": COTTON_ROOT / "au_weather/pipelines/build_australia_national_theoretical_weather_stress_index_v0_4_physical_v1.py",
 }
 
 POINT_META_PATHS = {
@@ -548,7 +548,7 @@ def _score_meta(meta: dict, metric: str) -> dict:
             "scale_type": "fixed_score_0_100",
             "scale_min": 0,
             "scale_max": 100,
-            "value_semantics": "0—100天气胁迫分；不是气象原值",
+            "value_semantics": "0—100天气不利影响指数；不是气象原值",
             "blank_value_label": "按状态显示：该阶段未启用／今年尚未来临／源数据缺口",
             "status_labels": STATUS_LABELS,
         }
@@ -564,7 +564,7 @@ def _raw_meta(label: str, unit: str) -> dict:
         "scale_type": "auto_unit",
         "scale_min": None,
         "scale_max": None,
-        "value_semantics": "ERA5当地气象原值；不是0—100天气胁迫分",
+        "value_semantics": "ERA5当地气象原值；不是0—100天气不利影响指数",
         "blank_value_label": "空值＝源数据缺口；不转换为棉花胁迫分",
     }
 
@@ -828,7 +828,7 @@ def build_australia_seasonal() -> dict:
             "status_counts": {"last_year": _status_counts(prior_status), "current_year": _status_counts(current_status)},
             "source_gap_count": prior_status.count("source_gap") + current_status.count("source_gap"),
         }
-        if metric in AUSTRALIA_FACTOR_EXPOSURES:
+        if metric in historical_factor_bands:
             history = historical_factor_bands[metric]
             metric_payload.update({
                 "history_min": history["history_min"],
@@ -836,7 +836,7 @@ def build_australia_seasonal() -> dict:
                 "history_years": list(AUSTRALIA_HISTORY_SEASON_STARTS),
                 "history_year_count": len(AUSTRALIA_HISTORY_SEASON_STARTS),
                 "history_year_semantics": "crop_season_start_year",
-                "historical_band_note": "历史带为1991/92—2024/25 ERA5单因子回算（1991—2024同历日基准），属回顾性描述，非PIT，未校准。",
+                "historical_band_note": "历史带为1991/92—2024/25 ERA5逐日暴露回算（1991—2024同历日基准），属回顾性描述，非PIT，未校准。",
             })
         if metric in {"low_temperature", "high_heat"}:
             metric_payload.update({
@@ -899,87 +899,33 @@ AUSTRALIA_FACTOR_EXPOSURES = {
 }
 
 
-def _australia_historical_factor_bands(keys: list[str]) -> dict[str, dict[str, list[float | None]]]:
-    """Rebuild retrospective Australian single-factor score bands from accepted ERA5.
+@lru_cache(maxsize=1)
+def _au_physical_history():
+    with AUSTRALIA_HISTORICAL_SCORE_PATH.open(encoding="utf-8", newline="") as handle:
+        records = list(csv.DictReader(handle))
+    rows = {date.fromisoformat(row["date"]): row for row in records}
+    if len(rows) != len(records) or not rows or any(
+        row["impact_revision"] != "physical_v1" or row["reference_end_year"] != "2024" for row in records
+    ):
+        raise ValueError("incorrect Australia physical score archive")
+    return rows
 
-    Each 14-day point exposure is scored against 1991–2024 same-calendar-day
-    exposures with the V0.1 midrank adverse-tail rule. All eight validated AOIs
-    contribute with the V0.3 production-allocation weights; valid production
-    weight must be at least 0.60. The result is descriptive retrospective
-    history, not a point-in-time replay or calibration.
-    """
-    records, _source_max = _load_australia_records()
-    point_exposures = {
-        point: {
-            metric: _rolling_point_values(records[point], source, mode)
-            for metric, (source, mode, _tail, _months) in AUSTRALIA_FACTOR_EXPOSURES.items()
-        }
-        for point in records
-    }
-    reference_samples = {
-        metric: {
-            point: {
-                key: [
-                    exposures[metric][date(year, int(key[:2]), int(key[3:]))]
-                    for year in range(1991, 2025)
-                    if (int(key[:2]), int(key[3:])) != (2, 29)
-                    and date(year, int(key[:2]), int(key[3:])) in exposures[metric]
-                    and exposures[metric][date(year, int(key[:2]), int(key[3:]))] is not None
-                ]
-                for key in set(keys)
-            }
-            for point, exposures in point_exposures.items()
-        }
-        for metric in AUSTRALIA_FACTOR_EXPOSURES
-    }
 
-    def midrank(current: float, reference: list[float], tail: str) -> float | None:
-        if len(reference) < 20:
-            return None
-        percentile = (sum(value < current for value in reference) + 0.5 * sum(value == current for value in reference)) / len(reference)
-        if tail == "high":
-            return min(100.0, max(0.0, 200.0 * max(0.0, percentile - 0.5)))
-        return min(100.0, max(0.0, 200.0 * max(0.0, 0.5 - percentile)))
-
-    point_weights = _australia_point_weights(point_exposures)
-    result: dict[str, dict[str, list[float | None]]] = {}
-    for metric, (_source, _mode, tail, active_months) in AUSTRALIA_FACTOR_EXPOSURES.items():
-        season_scores: list[list[float | None]] = []
-        for season_start in AUSTRALIA_HISTORY_SEASON_STARTS:
-            trace: list[float | None] = []
-            for key in keys:
-                month, day = (int(part) for part in key.split("-"))
-                if month not in active_months:
-                    trace.append(None)
-                    continue
-                target_year = season_start if month >= 9 else season_start + 1
-                try:
-                    target_day = date(target_year, month, day)
-                except ValueError:
-                    trace.append(None)
-                    continue
-                point_scores: dict[str, float] = {}
-                for point, exposures in point_exposures.items():
-                    value = exposures[metric].get(target_day)
-                    if value is None:
-                        continue
-                    reference = reference_samples[metric][point][key]
-                    scored = midrank(value, reference, tail)
-                    if scored is not None:
-                        point_scores[point] = scored
-                valid_weight = math.fsum(point_weights[point] for point in point_scores)
-                if valid_weight >= 0.60:
-                    trace.append(round(math.fsum(point_weights[point] * score for point, score in point_scores.items()) / valid_weight, 2))
-                else:
-                    trace.append(None)
-            season_scores.append(trace)
-        history_min = []
-        history_max = []
-        for index in range(len(keys)):
-            valid = [trace[index] for trace in season_scores if trace[index] is not None]
-            history_min.append(min(valid) if valid else None)
-            history_max.append(max(valid) if valid else None)
-        result[metric] = {"history_min": history_min, "history_max": history_max}
+def _australia_historical_factor_bands(keys):
+    """The archive and current overlay use the same point model and allocation."""
+    rows = _au_physical_history()
+    result = {}
+    for metric in (*AUSTRALIA_FACTOR_EXPOSURES, "score"):
+        column = "theoretical_weather_stress_index" if metric == "score" else metric
+        lower, upper = [], []
+        for key in keys:
+            month, day = map(int, key.split("-"))
+            values = [rows.get(date(y + int(month < 9), month, day), {}).get(column)
+                      for y in AUSTRALIA_HISTORY_SEASON_STARTS]
+            valid = [float(v) for v in values if v not in (None, "")]
+            lower.append(min(valid, default=None))
+            upper.append(max(valid, default=None))
+        result[metric] = {"history_min": lower, "history_max": upper}
     return result
 
 
@@ -1035,7 +981,7 @@ def _raw_meta_v05(label: str, unit: str, metric_id: str, solar_status: str) -> d
         "scale_type": "auto_unit",
         "scale_min": None,
         "scale_max": None,
-        "value_semantics": "棉区点位网络气象原值；不是0—100天气胁迫分，不是单站实测",
+        "value_semantics": "棉区点位网络气象原值；不是0—100天气不利影响指数，不是单站实测",
         "blank_value_label": "空值＝源数据缺口；不转换为棉花胁迫分",
         "source_metric": RAW_LABELS[metric_id][2],
         "solar_model_status": solar_status if metric_id == "sw_rad_14d_mean" else None,
@@ -1648,8 +1594,8 @@ def _factor_diagnostic(value: float | None, enabled: bool, *, mismatch: bool = F
             "reason": "该因子已启用，但14日天气窗口、点位覆盖或同期历史参考不足。",
         }
     if abs(float(value)) < 1e-12:
-        return {"status": "available_zero", "reason": "已计算：当前未落入该因子的历史不利尾部。"}
-    return {"status": "available_signal", "reason": "已计算：当前存在历史不利尾部信号。"}
+        return {"status": "available_zero", "reason": "已计算：当前未触发该因子的不利条件。"}
+    return {"status": "available_signal", "reason": "已计算：当前触发该因子的不利条件。"}
 
 
 def _score_diagnostic(score: float | None, factor_diagnostics: dict[str, dict[str, str]], *, mismatch: bool = False) -> dict[str, str]:
@@ -1663,7 +1609,7 @@ def _score_diagnostic(score: float | None, factor_diagnostics: dict[str, dict[st
     if abs(float(score)) < 1e-12:
         enabled = [item for item in factor_diagnostics.values() if item["status"] not in {"inactive_stage", "source_revision_mismatch"}]
         if enabled and all(item["status"] == "available_zero" for item in enabled):
-            return {"status": "available_zero", "reason": "已计算：当前所有启用因子均未落入各自历史不利尾部，因此综合分为0。"}
+            return {"status": "available_zero", "reason": "已计算：当前有值的因子均未触发不利条件，因此综合分为0。"}
         return {"status": "available_zero", "reason": "已计算：启用因子的加权结果为0；不是缺失值。"}
     return {"status": "available_signal", "reason": "已计算：综合分由当前启用且可用的当地因子合成。"}
 
@@ -1726,7 +1672,7 @@ def _us_detail_components(cutoff: date) -> dict[str, dict]:
                     factors[factor] = None
                     continue
                 enabled_by_factor[factor] = True
-                target = module.calc_exposure(by_point[point], cutoff, factor)
+                target = module.calc_exposure(by_point[point], cutoff, factor, stage)
                 references = []
                 if target is not None:
                     for year in range(first_year, cutoff.year):
@@ -1734,10 +1680,10 @@ def _us_detail_components(cutoff: date) -> dict[str, dict]:
                             prior = cutoff.replace(year=year)
                         except ValueError:
                             continue
-                        value = module.calc_exposure(by_point[point], prior, factor)
+                        value = module.calc_exposure(by_point[point], prior, factor, stage)
                         if value is not None:
                             references.append(value)
-                factors[factor] = module.midrank_score(target, references, factor)
+                factors[factor] = module.physical_factor_score(target, references, factor)
             score, _coverage, _valid, _configured, _contrib = module.combine_point(factors, weights)
             point_results.append({"score": score, "factors": factors, "stage": stage})
         valid_scores = [item["score"] for item in point_results if item["score"] is not None]
@@ -2015,7 +1961,7 @@ def _subregion_factor_series(geography: str, cutoff: date) -> dict[str, dict[str
         for point, series in by_point.items():
             for day in all_dates:
                 for factor in module.FACTORS:
-                    value = module.calc_exposure(series, day, factor)
+                    value = module.calc_exposure(series, day, factor, module.STAGE[module.POINT_REGIME[point]].get(day.month, ("",))[0])
                     if value is not None:
                         exposures[point][factor][day] = value
         points_by_state = _point_groups(geography)
@@ -2044,7 +1990,7 @@ def _subregion_factor_series(geography: str, cutoff: date) -> dict[str, dict[str
                                 value = exposures[point][factor].get(ref_day)
                                 if value is not None:
                                     refs.append(value)
-                        factors[factor] = module.midrank_score(target, refs, factor)
+                        factors[factor] = module.physical_factor_score(target, refs, factor)
                     score = module.combine_point(factors, weights)[0]
                     point_results.append((score, factors))
                 scores = [score for score, _factors in point_results if score is not None]
@@ -2104,7 +2050,11 @@ def _subregion_factor_series(geography: str, cutoff: date) -> dict[str, dict[str
     if geography == "Australia":
         module = _load_pipeline(geography)
         raw_points = module._load_inputs(COTTON_ROOT.parent)[0]
-        for day in _season_dates(range(1991, 2027), keys, True, season_start_month):
+        for day, row in _au_physical_history().items():
+            for aoi in module.EXPECTED_AOIS:
+                for factor, value in json.loads(row[aoi]).items():
+                    result[aoi][factor][day] = value
+        for day in _season_dates(range(2025, 2027), keys, True, season_start_month):
             if day.month not in module.MONTH_WEIGHTS:
                 continue
             for aoi in module.EXPECTED_AOIS:
@@ -2144,7 +2094,7 @@ def build_subregion_seasonal(regions: list[dict]) -> dict:
                         history_years=history_years, cutoff=cutoff, cross_year=cross_year, raw=False,
                     )
             output[region_id][sub_id] = {
-                "name": detail["name"], "status": "available" if score_allowed else "source_revision_mismatch",
+                "impact_revision": "physical_v1", "name": detail["name"], "status": "available" if score_allowed else "source_revision_mismatch",
                 "score_factor_chart_note": detail.get("factor_detail_note"),
                 "metrics": metrics, "raw_metrics": raw_metrics.get(source_id, {}),
                 "axis": "cross_year_month_day" if cross_year else "month_day",
@@ -2183,7 +2133,7 @@ def _enrich_network_details(geography: str, rows: list[dict], national: dict) ->
                 "point_names": [_point_name(point) for point in config["points"]],
                 "coverage_semantics": "新疆田间代理点等权；面积权重仅为七个展示组内代理，约覆盖2022全疆官方棉花面积66.23%",
                 "factor_detail_status": "available_same_model_recompute",
-                "factor_detail_note": "按新疆 V0.2 同一权重与同期历史分布复算；仍为未校准理论胁迫分。面积权重不参与模型分数计算。",
+                "factor_detail_note": "按新疆当地阶段权重与逐日暴露复算；仍为未校准理论胁迫分。面积权重不参与模型分数计算。",
             })
         return sorted(enriched, key=lambda row: (-float(row.get("production_weight_share") or 0), row["name"]))
 
@@ -2209,7 +2159,7 @@ def _enrich_network_details(geography: str, rows: list[dict], national: dict) ->
                 "raw_weather": raw.get(aoi), "stage_proxy": national.get("stage_proxy"),
                 "point_names": [aoi], "coverage_semantics": "单个城镇格点代理；不是 AOI 面平均",
                 "factor_detail_status": "available_embedded_model_output",
-                "factor_detail_note": "单因子直接来自澳大利亚 V0.3 已发布 AOI 组件；仍为未校准理论胁迫分。",
+                "factor_detail_note": "单因子直接来自澳大利亚逐日暴露模型的当地组件；仍为未校准理论胁迫分。",
             })
         return sorted(enriched, key=lambda row: (-float(row.get("production_weight_share") or 0), row["name"]))
 
@@ -2464,14 +2414,14 @@ def build_central_asia_watch() -> list[dict]:
 
 
 PRODUCTION_WEIGHTED_ID = "five_region_production_weighted_weather_stress_display"
-PRODUCTION_WEIGHTED_NAME = "全球棉花五大种植区域天气胁迫总评分（产区产量加权）"
+PRODUCTION_WEIGHTED_NAME = "全球棉花五大种植区域天气不利影响指数（产区产量加权）"
 PRODUCTION_WEIGHTED_REGIONS = ("China", "United States", "Brazil", "India", "Australia")
 PRODUCTION_WEIGHTED_REGION_IDS = {
     "China": "china", "United States": "us", "Brazil": "brazil", "India": "india", "Australia": "australia",
 }
 PRODUCTION_WEIGHTED_KEYS = _window_keys("04-01", "11-30")
 HISTORICAL_PRODUCTION_PATH = COTTON_ROOT / "exports/historical_production_2014_2025_trademate.csv"
-AUSTRALIA_HISTORICAL_SCORE_PATH = COTTON_ROOT / "exports/australia_historical_weather_scores.csv"
+AUSTRALIA_HISTORICAL_SCORE_PATH = COTTON_ROOT / "research/physical_v1_20261223/replay/au_main.csv"
 
 
 def _annual_production_weights() -> dict[int, dict[str, float]]:
@@ -2655,18 +2605,26 @@ def build() -> dict:
     region_geographies = ("China", "United States", "Brazil", "India")
     regions = [build_region(geo, row_by_geo[geo]) for geo in region_geographies]
     regions.append(build_australia_region(row_by_geo["Australia"]))
+    for region in regions:
+        source = read_json(COTTON_ROOT / region["source_path"])
+        if source.get("impact_revision") != "physical_v1" or _load_pipeline(region["geography"]).IMPACT_REVISION != "physical_v1":
+            raise ValueError(f"stale impact model: {region['id']}")
+        region["impact_revision"] = "physical_v1"
     current_source_modes(regions, latest_weather_manifest())
     seasonal = {REGION_META[geo]["id"]: build_seasonal(geo) for geo in region_geographies}
     seasonal["australia"] = build_australia_seasonal()
     raw_weather = build_raw_weather()
     production_weighted = build_production_weighted_weather(brief)
+    production_weighted["impact_revision"] = "physical_v1"
     for region_id, raw in raw_weather.items():
+        seasonal[region_id]["impact_revision"] = "physical_v1"
         seasonal[region_id]["raw_metrics"] = raw["metrics"]
         seasonal[region_id]["raw_weather"] = raw
     central_watch = build_central_asia_watch()
     central_watch_payload = read_json(CENTRAL_ASIA_WATCH_PATH)
     subregion_seasonal = build_subregion_seasonal(regions)
     return {
+        "impact_revision": "physical_v1",
         "dashboard_id": "cotton_public_supply_weather_dashboard_v0_7",
         "snapshot_as_of_date": brief["snapshot_as_of_date"],
         "official_report_month": brief["official_report_month"],
