@@ -2270,10 +2270,26 @@ def _national_details(geography: str, raw: dict) -> list[dict]:
     return []
 
 
+def current_signals(factors):
+    # A high component score is not necessarily a large weighted contribution.
+    active = [f for f in factors if f["score"] is not None and f["score"] > 0]
+    return [{"factor_id": f["id"], "score": f["score"]}
+            for f in sorted(active, key=lambda f: -f["score"])[:3]]
+
+
+def current_reading(result):
+    change = result.get("change_7d")
+    if change is None:
+        return "缺少可比的上周分数，暂不判断方向"
+    delta = round(change, 2)
+    trend = "上升" if delta > 0 else "下降" if delta < 0 else "持平"
+    magnitude = f" {abs(delta):.2f} 分" if delta else ""
+    return f"截至 {result['date']}，当地指数较一周前{trend}{magnitude}。滚动窗口和有效产区变化也会影响分数"
+
+
 def build_region(geography: str, supply_row: dict | None = None) -> dict:
-    raw = read_json(REGION_PATHS[geography])
     meta = REGION_META[geography]
-    national = read_json(NATIONAL_LATEST_PATHS[geography]) if geography in NATIONAL_LATEST_PATHS else raw
+    national = read_json(NATIONAL_LATEST_PATHS.get(geography, REGION_PATHS[geography]))
     factors = []
     for factor_id, label, field in meta["factor_fields"]:
         value = factor_value(national, field)
@@ -2323,10 +2339,10 @@ def build_region(geography: str, supply_row: dict | None = None) -> dict:
         "raw_network_name": {"China": "新疆代理18点", "United States": "旧德州12点代表网络", "Brazil": "旧马托格罗索12点代表网络", "India": "旧中部雨养带16点代表网络"}.get(geography, meta["name"]),
         "raw_network_note": "当前原始天气仍来自区域代表点位网络，不能代表全国；仅综合分及模型单因子使用全国既有网络。" if geography in ("United States", "Brazil", "India") else "原始天气为新疆18点代理，不代表中国全国。" if geography == "China" else "原始天气为当前网络点位聚合。",
         "factors": factors,
-        "drivers": raw.get("primary_stress_drivers") or [],
-        "inactive": raw.get("countervailing_or_inactive_factors") or [],
+        "drivers": current_signals(factors),
+        "inactive": [f["id"] for f in factors if f["score"] is None],
         "gap_codes": (national.get("gap_codes") if isinstance(national.get("gap_codes"), list) else [part for part in (national.get("gap_codes") or "").split(";") if part]),
-        "supply_risk_reading": (supply_row or {}).get("local_weather_supply_risk_reading"),
+        "supply_risk_reading": current_reading(national),
         "production_change_pct": (supply_row or {}).get("production_change_pct"),
         "ending_stocks_change_pct": (supply_row or {}).get("ending_stocks_change_pct"),
     }
@@ -2390,14 +2406,13 @@ def build_australia_region(supply_row: dict) -> dict:
         "stage_proxy": raw.get("stage_proxy"), "stage_binding": raw.get("stage_binding"),
         "stage_display": meta["stage_display"], "source_mode": source_mode(raw),
         "theoretical_not_calibrated": raw.get("theoretical_not_calibrated"), "factors": factors,
-        "drivers": raw.get("primary_stress_drivers") or [], "inactive": raw.get("countervailing_or_inactive_factors") or [],
+        "drivers": current_signals(factors), "inactive": [f["id"] for f in factors if f["score"] is None],
         "gap_codes": gap_codes,
-        "supply_risk_reading": supply_row["local_weather_supply_risk_reading"],
         "production_change_pct": supply_row["production_change_pct"],
         "ending_stocks_change_pct": supply_row["ending_stocks_change_pct"],
         "official_supply": official_supply,
         "supply_detail": supply_detail,
-        "supply_risk_reading": f"{supply_row['local_weather_supply_risk_reading']}；{supply_detail}；天气指数未换算产量",
+        "supply_risk_reading": f"{current_reading(raw)}；{supply_detail}；天气指数未换算产量",
     }
 
 
@@ -2629,10 +2644,10 @@ def build() -> dict:
         "snapshot_as_of_date": brief["snapshot_as_of_date"],
         "official_report_month": brief["official_report_month"],
         "supply_snapshot_id": brief["source_snapshot_id"],
-        "conclusion": brief["current_conclusion"],
-        "tightening_weather_condition_met": brief["tightening_weather_condition_met"],
+        "conclusion": {"tightening": "官方平衡趋紧", "loosening": "官方平衡趋松"}.get(supply[0]["direction"], "官方供需快照") + "。天气指数单独更新，未据此调整 USDA 产量。",
+        "tightening_weather_condition_met": None,
         "global_numeric_weather_score": None,
-        "global_weather_conclusion": brief["global_weather_conclusion"],
+        "global_weather_conclusion": "五区加权指数仅作展示，未推算全球减产幅度。",
         "cross_region_weather_comparable": False,
         "weather_to_supply_conversion_performed": False,
         "scored_region_count": 5,

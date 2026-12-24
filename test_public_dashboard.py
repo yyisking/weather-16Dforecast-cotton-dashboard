@@ -440,6 +440,21 @@ class PublicDashboardTest(unittest.TestCase):
         self.assertEqual(sum(row["raw_weather"]["target_point_count"] for row in north), 7)
         self.assertTrue(all("high_heat" in row["factor_scores"] for row in north))
 
+    def test_current_signals_and_direction_do_not_reuse_old_regional_brief(self):
+        self.assertIsNone(self.payload["tightening_weather_condition_met"])
+        self.assertNotIn("下修风险", self.payload["conclusion"])
+        for region in self.payload["regions"]:
+            self.assertNotIn("shadow_only_not_connected_to_public_or_daily_pipeline", region["gap_codes"])
+            scores = {f["id"]: f["score"] for f in region["factors"]}
+            expected = sorted((v for v in scores.values() if v is not None and v > 0), reverse=True)[:3]
+            self.assertEqual([scores[x["factor_id"]] for x in region["drivers"]], expected)
+            self.assertEqual(set(region["inactive"]), {k for k, v in scores.items() if v is None})
+            change = region["change_7d"]
+            if change is not None:
+                reading = region["supply_risk_reading"]
+                self.assertIn(region["date"], reading)
+                self.assertIn("持平" if not round(change, 2) else ("上升" if change > 0 else "下降"), reading)
+
     def test_xinjiang_v02_three_phase_temperature_scores_are_independently_rebuilt(self):
         points = tuple(builder.RAW_POINT_CONFIG["China"]["points"])
         north = {"xj_shihezi", "xj_shawan", "xj_kuitun", "xj_changji", "xj_hutubi", "xj_bole", "xj_jinghe"}
