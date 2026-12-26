@@ -26,7 +26,7 @@ class HeaderDateTest(unittest.TestCase):
         ]
         code = source + ";let b='';process.stdin.on('data',x=>b+=x);process.stdin.on('end',()=>process.stdout.write(JSON.stringify(JSON.parse(b).map(indicatorUpdateDate))));"
         result = subprocess.run([NODE, "-e", code], input=json.dumps(cases), text=True, capture_output=True, check=True)
-        expected = ["2026-10-21", "2026-10-20", "暂无", cases[-1]["five_region_production_weighted_weather_stress_display"]["common_cutoff_date"]]
+        expected = ["2026-10-21", "2026-10-20", "暂无", cases[-1]["central_asia_watch"]["as_of_weather_date"]]
         self.assertEqual(json.loads(result.stdout), expected)
 
     def test_weather_data_update_date_uses_latest_trusted_weather_source(self):
@@ -52,7 +52,7 @@ class HeaderDateTest(unittest.TestCase):
         html = (ROOT / "index.html").read_text()
         topbar = re.search(r'<header class="topbar">(.*?)</header>', html).group(1)
         self.assertIn('天气数据更新日 ${escapeHtml(weatherDataUpdateDate(DATA))}', topbar)
-        self.assertIn('五区共同评分截止日 ${escapeHtml(indicatorUpdateDate(DATA))}', topbar)
+        self.assertIn('作季指数评估日 ${escapeHtml(indicatorUpdateDate(DATA))}', topbar)
         self.assertNotIn('snapshot_as_of_date', topbar)
         self.assertNotIn('USDA', topbar)
         supply = html.split('<h2>官方供需明细</h2>', 1)[1].split('<div class="balance">', 1)[0]
